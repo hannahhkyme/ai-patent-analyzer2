@@ -42,3 +42,5 @@ components/ReviewConsole.tsx   queue table + detail panel (client component)
 lib/contracts/           upstream AI Patent Analyzer API contract
 lib/fixtures/            deterministic review-queue fixture data
 ```
+
+Cross-repo Cloud Agent check, 2026-12-01.
