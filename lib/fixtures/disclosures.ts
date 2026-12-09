@@ -31,6 +31,7 @@ function status(
   completeness_score: number,
   sections_complete: SectionKey[],
   sections_missing: SectionKey[],
+  answers_count: number,
   ready_to_file = false,
 ): DisclosureReview["upstream"] {
   return {
@@ -39,6 +40,7 @@ function status(
     sections_complete,
     sections_missing,
     ready_to_file,
+    answers_count,
   };
 }
 
@@ -54,6 +56,7 @@ export const REVIEW_QUEUE: readonly DisclosureReview[] = [
       0.44,
       ["title", "initial_description"],
       ["specification_detail", "novelty_and_differences", "drawings_or_figures"],
+      4,
     ),
     notes: [
       { author: "A. Chen", at: "2026-11-04T15:12:00Z", body: "Description is under 120 characters. Asked inventor for how the sensor fusion works." },
@@ -71,6 +74,7 @@ export const REVIEW_QUEUE: readonly DisclosureReview[] = [
       0.88,
       ["title", "initial_description", "problem_statement", "differentiation", "disclosure_timeline"],
       [],
+      12,
       true,
     ),
     notes: [
@@ -89,6 +93,7 @@ export const REVIEW_QUEUE: readonly DisclosureReview[] = [
       0.72,
       ["title", "initial_description", "problem_statement", "differentiation"],
       ["disclosure_timeline"],
+      9,
     ),
     notes: [
       { author: "J. Park", at: "2026-11-02T21:47:00Z", body: "Strong novelty section. Need to confirm whether the farm co-op demo in August was under NDA." },
@@ -105,6 +110,7 @@ export const REVIEW_QUEUE: readonly DisclosureReview[] = [
       0.64,
       ["title", "initial_description", "problem_statement"],
       ["novelty_and_differences", "first_use_date_or_public_disclosure"],
+      7,
     ),
     notes: [
       { author: "A. Chen", at: "2026-10-30T18:03:00Z", body: "Materials list is thorough. Missing comparison to existing mycelium liners." },
@@ -121,6 +127,7 @@ export const REVIEW_QUEUE: readonly DisclosureReview[] = [
       0.32,
       ["title", "initial_description"],
       ["specification_detail", "novelty_and_differences", "how_it_works", "what_makes_it_new"],
+      3,
     ),
     notes: [
       { author: "J. Park", at: "2026-10-27T11:40:00Z", body: "Inventor paused: product was shown at a trade show. Checking the one-year grace period before continuing." },
@@ -137,6 +144,7 @@ export const REVIEW_QUEUE: readonly DisclosureReview[] = [
       0.52,
       ["title", "initial_description", "problem_statement"],
       ["drawings_or_figures", "disclosure_timeline"],
+      6,
     ),
     notes: [
       { author: "A. Chen", at: "2026-10-24T08:55:00Z", body: "Requested labeled sketches of the collar locking mechanism." },
