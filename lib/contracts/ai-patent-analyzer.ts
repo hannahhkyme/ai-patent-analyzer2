@@ -5,7 +5,7 @@
  * Mirrors, by hand:
  *   - upstream lib/api-reference.ts  (API_ENDPOINTS)
  *   - upstream lib/invention/types.ts (StatusResult, AnalyzeResult, ...)
- * as of upstream commit 86203a2 (2026-09-16).
+ * as of upstream commit 7496851 (StatusResult has answers_count and is_ready_to_file).
  *
  * This console does not call the API yet; it renders local fixtures shaped
  * like these types. If the upstream contract changes, update this file and
@@ -13,7 +13,7 @@
  */
 
 export const UPSTREAM_REPO = "hannahhkyme/ai-patent-analyzer";
-export const UPSTREAM_CONTRACT_REF = "86203a2";
+export const UPSTREAM_CONTRACT_REF = "7496851";
 
 export type DisclosureConfidence = "low" | "medium" | "high";
 
@@ -23,7 +23,9 @@ export type StatusResult = {
   confidence: DisclosureConfidence;
   sections_complete: string[];
   sections_missing: string[];
-  ready_to_file: boolean;
+  is_ready_to_file: boolean;
+  /** Number of intake answers recorded for the session. */
+  answers_count: number;
 };
 
 export type SimilarPatentRef = {
@@ -57,7 +59,7 @@ export const CONSUMED_ENDPOINTS: readonly ConsumedEndpoint[] = [
     method: "GET",
     path: "/api/invention/status/[session_id]",
     responseType: "StatusResult",
-    fieldsUsed: ["completeness_score", "sections_complete", "sections_missing", "ready_to_file"],
+    fieldsUsed: ["completeness_score", "sections_complete", "sections_missing", "is_ready_to_file", "answers_count"],
   },
   {
     method: "POST",
