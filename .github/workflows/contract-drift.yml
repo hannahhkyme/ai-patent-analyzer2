@@ -6,6 +6,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: contract-drift-${{ github.ref }}
   cancel-in-progress: true
@@ -27,6 +30,7 @@ jobs:
 
       # The upstream repo is private: UPSTREAM_REPO_TOKEN needs read access to it
       # (fine-grained PAT, Contents: read). github.token only works if upstream is public.
+      # Credentials are not persisted, so later steps never see the token.
       - name: Check out upstream at UPSTREAM_CONTRACT_REF
         uses: actions/checkout@v4
         with:
@@ -34,18 +38,24 @@ jobs:
           token: ${{ secrets.UPSTREAM_REPO_TOKEN || github.token }}
           path: .upstream
           fetch-depth: 0
+          persist-credentials: false
       - name: Resolve pinned ref (short SHAs and unmerged PR heads)
         working-directory: .upstream
         env:
           REF: ${{ steps.pin.outputs.ref }}
+          TOKEN: ${{ secrets.UPSTREAM_REPO_TOKEN || github.token }}
         run: |
-          git fetch --quiet origin '+refs/pull/*/head:refs/remotes/pull/*'
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c "http.https://github.com/.extraheader=$auth" fetch --quiet origin '+refs/pull/*/head:refs/remotes/pull/*'
           git checkout --quiet --detach "$REF"
           git log -1 --format='upstream at %H (%s)'
       - name: Explain upstream checkout failure
         if: failure() && steps.pin.outcome == 'success'
+        env:
+          REPO: ${{ steps.pin.outputs.repo }}
+          REF: ${{ steps.pin.outputs.ref }}
         run: |
-          echo "::error::Could not check out ${{ steps.pin.outputs.repo }}@${{ steps.pin.outputs.ref }}. Add a repo secret UPSTREAM_REPO_TOKEN with read access to the upstream repo, and make sure UPSTREAM_CONTRACT_REF is a commit that exists upstream."
+          echo "::error::Could not check out $REPO@$REF. Add a repo secret UPSTREAM_REPO_TOKEN with read access to the upstream repo, and make sure UPSTREAM_CONTRACT_REF is a commit that exists upstream."
           exit 1
 
       - run: node scripts/check-contract-drift.mjs .upstream
