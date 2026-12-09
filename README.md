@@ -17,6 +17,8 @@ It uses deterministic local fixture data only. There are no external services, c
 
 It is a hand-maintained mirror of upstream `lib/api-reference.ts` and `lib/invention/types.ts` (pinned in `UPSTREAM_CONTRACT_REF`). The fixtures in [`lib/fixtures/disclosures.ts`](lib/fixtures/disclosures.ts) are typed against it, so if the contract drifts, compare the two repos and update this file and the fixtures together.
 
+CI enforces this: the **Contract drift** workflow checks out upstream at `UPSTREAM_CONTRACT_REF` and fails if `StatusResult`, `AnalyzeResult` (and `DisclosureConfidence`, `SimilarPatentRef`) are not identical to upstream `lib/invention/types.ts`, or if any `CONSUMED_ENDPOINTS` entry or its `fieldsUsed` is missing from upstream `API_ENDPOINTS`. Upstream is private, so the workflow needs a repo secret `UPSTREAM_REPO_TOKEN` with read access to it. Run it locally against an upstream checkout with `npm run check:contract -- ../ai-patent-analyzer` (checked out at the pinned ref).
+
 ## Stack
 
 Next.js 15 (App Router), React 19, TypeScript, plain CSS. No other runtime dependencies.
