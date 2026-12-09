@@ -9,7 +9,8 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "check:contract": "vitest run --config vitest.contract.config.ts"
   },
   "dependencies": {
     "next": "15.5.29",

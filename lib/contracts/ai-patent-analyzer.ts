@@ -8,8 +8,9 @@
  * as of upstream commit a162d5c (hannahhkyme/ai-patent-analyzer#95, 2026-12-09).
  *
  * This console does not call the API yet; it renders local fixtures shaped
- * like these types. If the upstream contract changes, update this file and
- * the fixtures together.
+ * like these types. CI (`npm run check:contract`) fetches upstream at this
+ * pin and fails if StatusResult, AnalyzeResult, or CONSUMED_ENDPOINTS drift.
+ * If the upstream contract changes, update this file and the fixtures together.
  */
 
 export const UPSTREAM_REPO = "hannahhkyme/ai-patent-analyzer";
