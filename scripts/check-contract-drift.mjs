@@ -11,7 +11,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -22,11 +22,11 @@ const COMPARED_TYPES = ["DisclosureConfidence", "SimilarPatentRef", "StatusResul
 
 const pinnedSource = fs.readFileSync(pinnedFile, "utf8");
 const pin = {
-  repo: pinnedSource.match(/export const UPSTREAM_REPO = "([^"]+)"/)?.[1],
-  ref: pinnedSource.match(/export const UPSTREAM_CONTRACT_REF = "([^"]+)"/)?.[1],
+  repo: pinnedSource.match(/export const UPSTREAM_REPO = "([\w.-]+\/[\w.-]+)"/)?.[1],
+  ref: pinnedSource.match(/export const UPSTREAM_CONTRACT_REF = "([0-9a-f]{7,40})"/)?.[1],
 };
 if (!pin.repo || !pin.ref) {
-  console.error(`Could not read UPSTREAM_REPO / UPSTREAM_CONTRACT_REF from ${path.relative(root, pinnedFile)}`);
+  console.error(`Could not read UPSTREAM_REPO ("owner/name") / UPSTREAM_CONTRACT_REF (7-40 char commit SHA) from ${path.relative(root, pinnedFile)}`);
   process.exit(1);
 }
 
@@ -66,7 +66,8 @@ fs.writeFileSync(
   [
     `import type * as Pinned from "${importPath(pinnedFile)}";`,
     `import type * as Upstream from "${importPath(path.join(upstreamDir, UPSTREAM_TYPES))}";`,
-    `type Equals<X, Y> = (<T>() => T extends X ? 1 : 2) extends (<T>() => T extends Y ? 1 : 2) ? true : false;`,
+    `type Flatten<T> = { [K in keyof T]: T[K] };`,
+    `type Equals<X, Y> = (<T>() => T extends Flatten<X> ? 1 : 2) extends (<T>() => T extends Flatten<Y> ? 1 : 2) ? true : false;`,
     ...COMPARED_TYPES.map((name) => `export const ${name}: Equals<Pinned.${name}, Upstream.${name}> = true;`),
   ].join("\n"),
 );
@@ -93,8 +94,9 @@ function describeProps(type) {
   const props = new Map();
   for (const p of checker.getPropertiesOfType(type)) {
     const optional = (p.flags & ts.SymbolFlags.Optional) !== 0;
+    const readonly = p.declarations?.some((d) => ts.getCombinedModifierFlags(d) & ts.ModifierFlags.Readonly);
     const t = checker.getTypeOfSymbol(p);
-    props.set(p.name, `${optional ? "?" : ""}: ${checker.typeToString(t, undefined, ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.InTypeAlias)}`);
+    props.set(p.name, `${optional ? "?" : ""}${readonly ? " (readonly)" : ""}: ${checker.typeToString(t, undefined, ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.InTypeAlias)}`);
   }
   return props;
 }
@@ -104,7 +106,7 @@ const typeMismatches = new Set(
     .getPreEmitDiagnostics(program, program.getSourceFile(checkFile))
     .map((d) => {
       const line = d.file && d.start !== undefined ? d.file.getLineAndCharacterOfPosition(d.start).line : -1;
-      return COMPARED_TYPES[line - 3] ?? ts.flattenDiagnosticMessageText(d.messageText, "\n");
+      return COMPARED_TYPES[line - 4] ?? ts.flattenDiagnosticMessageText(d.messageText, "\n");
     }),
 );
 
@@ -137,18 +139,40 @@ for (const name of COMPARED_TYPES) {
 }
 for (const other of typeMismatches) fail(`type check error: ${other}`);
 
-// ---- Endpoints: transpile both modules and compare the data.
-async function loadModule(file) {
-  const out = ts.transpileModule(fs.readFileSync(file, "utf8"), {
-    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
-  }).outputText;
-  const dest = path.join(tmp, `${path.basename(file, ".ts")}-${Math.random().toString(36).slice(2)}.mjs`);
-  fs.writeFileSync(dest, out);
-  return import(pathToFileURL(dest).href);
+// ---- Endpoints: read the literal arrays from the AST (upstream code is never executed).
+function literalValue(node, file) {
+  if (ts.isAsExpression(node) || ts.isSatisfiesExpression(node) || ts.isParenthesizedExpression(node)) return literalValue(node.expression, file);
+  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return node.text;
+  if (ts.isNumericLiteral(node)) return Number(node.text);
+  if (ts.isPrefixUnaryExpression(node) && node.operator === ts.SyntaxKind.MinusToken) return -literalValue(node.operand, file);
+  if (node.kind === ts.SyntaxKind.TrueKeyword) return true;
+  if (node.kind === ts.SyntaxKind.FalseKeyword) return false;
+  if (node.kind === ts.SyntaxKind.NullKeyword) return null;
+  if (ts.isArrayLiteralExpression(node)) return node.elements.map((e) => literalValue(e, file));
+  if (ts.isObjectLiteralExpression(node)) {
+    return Object.fromEntries(
+      node.properties.map((p) => {
+        if (!ts.isPropertyAssignment(p)) throw new Error(`${file}: unsupported object member ${p.getText()}`);
+        return [p.name.getText().replace(/^["']|["']$/g, ""), literalValue(p.initializer, file)];
+      }),
+    );
+  }
+  throw new Error(`${file}: expected a literal, got ${node.getText()}`);
 }
 
-const { CONSUMED_ENDPOINTS } = await loadModule(pinnedFile);
-const { API_ENDPOINTS } = await loadModule(path.join(upstreamDir, UPSTREAM_ENDPOINTS));
+function exportedLiteral(file, name) {
+  const source = ts.createSourceFile(file, fs.readFileSync(file, "utf8"), ts.ScriptTarget.ES2020, true);
+  for (const stmt of source.statements) {
+    if (!ts.isVariableStatement(stmt)) continue;
+    const decl = stmt.declarationList.declarations.find((d) => d.name.getText() === name);
+    if (decl?.initializer) return literalValue(decl.initializer, path.relative(root, file));
+  }
+  console.error(`${path.relative(root, file)} has no literal \`${name}\`; update this check.`);
+  process.exit(1);
+}
+
+const CONSUMED_ENDPOINTS = exportedLiteral(pinnedFile, "CONSUMED_ENDPOINTS");
+const API_ENDPOINTS = exportedLiteral(path.join(upstreamDir, UPSTREAM_ENDPOINTS), "API_ENDPOINTS");
 
 for (const ep of CONSUMED_ENDPOINTS) {
   const label = `${ep.method} ${ep.path}`;
