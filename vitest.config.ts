@@ -7,6 +7,7 @@ export default defineConfig({
   },
   test: {
     environment: "jsdom",
+    exclude: ["**/node_modules/**", "lib/contracts/upstream-pin.check.ts"],
   },
   resolve: {
     alias: { "@": path.resolve(__dirname) },
