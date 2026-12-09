@@ -1,5 +1,6 @@
 import {
   confidenceFromCompletenessScore,
+  nextSectionFromMissing,
   type SectionKey,
   type StatusResult,
 } from "@/lib/contracts/ai-patent-analyzer";
@@ -23,6 +24,7 @@ export type DisclosureReview = {
   upstream: StatusResult & {
     sections_complete: SectionKey[];
     sections_missing: SectionKey[];
+    next_section: SectionKey | null;
   };
   notes: ReviewNote[];
 };
@@ -38,6 +40,7 @@ function status(
     confidence: confidenceFromCompletenessScore(completeness_score),
     sections_complete,
     sections_missing,
+    next_section: nextSectionFromMissing(sections_missing),
     ready_to_file,
   };
 }

@@ -5,7 +5,7 @@
  * Mirrors, by hand:
  *   - upstream lib/api-reference.ts  (API_ENDPOINTS)
  *   - upstream lib/invention/types.ts (StatusResult, AnalyzeResult, ...)
- * as of upstream commit 86203a2 (2026-09-16).
+ * as of upstream commit a162d5c (hannahhkyme/ai-patent-analyzer#95, 2026-12-09).
  *
  * This console does not call the API yet; it renders local fixtures shaped
  * like these types. If the upstream contract changes, update this file and
@@ -13,7 +13,7 @@
  */
 
 export const UPSTREAM_REPO = "hannahhkyme/ai-patent-analyzer";
-export const UPSTREAM_CONTRACT_REF = "86203a2";
+export const UPSTREAM_CONTRACT_REF = "a162d5c";
 
 export type DisclosureConfidence = "low" | "medium" | "high";
 
@@ -23,6 +23,11 @@ export type StatusResult = {
   confidence: DisclosureConfidence;
   sections_complete: string[];
   sections_missing: string[];
+  /**
+   * First key in `sections_missing` (same order as that array).
+   * `null` when `sections_missing` is empty.
+   */
+  next_section: string | null;
   ready_to_file: boolean;
 };
 
@@ -57,7 +62,7 @@ export const CONSUMED_ENDPOINTS: readonly ConsumedEndpoint[] = [
     method: "GET",
     path: "/api/invention/status/[session_id]",
     responseType: "StatusResult",
-    fieldsUsed: ["completeness_score", "sections_complete", "sections_missing", "ready_to_file"],
+    fieldsUsed: ["completeness_score", "sections_complete", "sections_missing", "next_section", "ready_to_file"],
   },
   {
     method: "POST",
@@ -67,7 +72,7 @@ export const CONSUMED_ENDPOINTS: readonly ConsumedEndpoint[] = [
   },
 ] as const;
 
-/** Section keys the upstream service emits in sections_complete / sections_missing / missing_sections. */
+/** Section keys the upstream service emits in sections_complete / sections_missing / next_section / missing_sections. */
 export const KNOWN_SECTION_KEYS = [
   "title",
   "initial_description",
@@ -89,4 +94,14 @@ export function confidenceFromCompletenessScore(score: number): DisclosureConfid
   if (score >= 0.85) return "high";
   if (score >= 0.5) return "medium";
   return "low";
+}
+
+/**
+ * Upstream rule (getInventionStatus): first key of `sections_missing` in that
+ * array's existing order; JSON null when the list is empty.
+ */
+export function nextSectionFromMissing<T extends string>(
+  sections_missing: readonly T[],
+): T | null {
+  return sections_missing[0] ?? null;
 }
