@@ -23,6 +23,7 @@ export type DisclosureReview = {
   upstream: StatusResult & {
     sections_complete: SectionKey[];
     sections_missing: SectionKey[];
+    next_section: SectionKey | null;
   };
   notes: ReviewNote[];
 };
@@ -38,6 +39,7 @@ function status(
     confidence: confidenceFromCompletenessScore(completeness_score),
     sections_complete,
     sections_missing,
+    next_section: sections_missing[0] ?? null,
     ready_to_file,
   };
 }
