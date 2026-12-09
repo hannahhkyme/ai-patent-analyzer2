@@ -131,6 +131,8 @@ export function ReviewConsole({ items }: { items: readonly DisclosureReview[] })
               <dd className="mono">{selected.sessionId}</dd>
               <dt>Confidence</dt>
               <dd>{humanize(selected.upstream.confidence)}</dd>
+              <dt>Next section</dt>
+              <dd>{selected.upstream.next_section ? humanize(selected.upstream.next_section) : "None"}</dd>
               <dt>Ready to file</dt>
               <dd>{selected.upstream.ready_to_file ? "Yes" : "No"}</dd>
             </dl>

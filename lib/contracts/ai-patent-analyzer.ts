@@ -5,7 +5,7 @@
  * Mirrors, by hand:
  *   - upstream lib/api-reference.ts  (API_ENDPOINTS)
  *   - upstream lib/invention/types.ts (StatusResult, AnalyzeResult, ...)
- * as of upstream commit 86203a2 (2026-09-16).
+ * as of upstream commit ee1394b (hannahhkyme/ai-patent-analyzer#94, 2026-12-09).
  *
  * This console does not call the API yet; it renders local fixtures shaped
  * like these types. If the upstream contract changes, update this file and
@@ -13,7 +13,7 @@
  */
 
 export const UPSTREAM_REPO = "hannahhkyme/ai-patent-analyzer";
-export const UPSTREAM_CONTRACT_REF = "86203a2";
+export const UPSTREAM_CONTRACT_REF = "ee1394b";
 
 export type DisclosureConfidence = "low" | "medium" | "high";
 
@@ -23,6 +23,8 @@ export type StatusResult = {
   confidence: DisclosureConfidence;
   sections_complete: string[];
   sections_missing: string[];
+  /** First entry of `sections_missing`, or null when nothing is missing. */
+  next_section: string | null;
   ready_to_file: boolean;
 };
 
@@ -57,7 +59,7 @@ export const CONSUMED_ENDPOINTS: readonly ConsumedEndpoint[] = [
     method: "GET",
     path: "/api/invention/status/[session_id]",
     responseType: "StatusResult",
-    fieldsUsed: ["completeness_score", "sections_complete", "sections_missing", "ready_to_file"],
+    fieldsUsed: ["completeness_score", "sections_complete", "sections_missing", "next_section", "ready_to_file"],
   },
   {
     method: "POST",
@@ -67,7 +69,7 @@ export const CONSUMED_ENDPOINTS: readonly ConsumedEndpoint[] = [
   },
 ] as const;
 
-/** Section keys the upstream service emits in sections_complete / sections_missing / missing_sections. */
+/** Section keys the upstream service emits in sections_complete / sections_missing / next_section / missing_sections. */
 export const KNOWN_SECTION_KEYS = [
   "title",
   "initial_description",
