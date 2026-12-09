@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { TxtAttachments } from "@/components/TxtAttachments";
 import type { DisclosureReview, ReviewStatus } from "@/lib/fixtures/disclosures";
+import type { TxtAttachment } from "@/lib/uploads/txt";
 
 const STATUS_LABEL: Record<ReviewStatus, string> = {
   needs_info: "Needs info",
@@ -52,6 +54,7 @@ function Completeness({ score }: { score: number }) {
 export function ReviewConsole({ items }: { items: readonly DisclosureReview[] }) {
   const [selectedId, setSelectedId] = useState(items[0]?.id);
   const selected = items.find((item) => item.id === selectedId) ?? items[0];
+  const [attachmentsById, setAttachmentsById] = useState<Record<string, TxtAttachment[]>>({});
 
   const counts = items.reduce<Record<ReviewStatus, number>>(
     (acc, item) => ({ ...acc, [item.status]: acc[item.status] + 1 }),
@@ -153,6 +156,13 @@ export function ReviewConsole({ items }: { items: readonly DisclosureReview[] })
                 <li key={s} className="chip chip-done">{humanize(s)}</li>
               ))}
             </ul>
+
+            <h3>Text attachments</h3>
+            <TxtAttachments
+              key={selected.id}
+              attachments={attachmentsById[selected.id] ?? []}
+              onChange={(next) => setAttachmentsById((prev) => ({ ...prev, [selected.id]: next }))}
+            />
 
             <h3>Review notes</h3>
             <ol className="notes">

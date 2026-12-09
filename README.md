@@ -2,7 +2,9 @@
 
 A small companion app to [hannahhkyme/ai-patent-analyzer](https://github.com/hannahhkyme/ai-patent-analyzer).
 
-AI Patent Analyzer helps inventors build provisional patent disclosures. This console is the reviewer's side: a read-only queue of disclosures showing status, completeness, inventor and last update, plus a detail panel with missing sections and review notes.
+AI Patent Analyzer helps inventors build provisional patent disclosures. This console is the reviewer's side: a read-only queue of disclosures showing status, completeness, inventor and last update, plus a detail panel with missing sections, review notes and reviewer-uploaded `.txt` attachments.
+
+Text attachments are read in the browser (`.txt` / `text/plain` only, max 1 MB, non-empty), kept in memory per disclosure, and can be previewed or removed. Nothing is uploaded to a server.
 
 It uses deterministic local fixture data only. There are no external services, credentials, environment variables or database, and it makes no calls to the upstream API.
 
@@ -39,6 +41,8 @@ npm start          # serve the production build on http://localhost:3000
 ```
 app/                     layout, page, global styles
 components/ReviewConsole.tsx   queue table + detail panel (client component)
+components/TxtAttachments.tsx  .txt upload, preview and remove (client component)
 lib/contracts/           upstream AI Patent Analyzer API contract
 lib/fixtures/            deterministic review-queue fixture data
+lib/uploads/             .txt file validation and reading
 ```
