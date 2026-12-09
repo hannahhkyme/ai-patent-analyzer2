@@ -132,7 +132,7 @@ export function ReviewConsole({ items }: { items: readonly DisclosureReview[] })
               <dt>Confidence</dt>
               <dd>{humanize(selected.upstream.confidence)}</dd>
               <dt>Ready to file</dt>
-              <dd>{selected.upstream.ready_to_file ? "Yes" : "No"}</dd>
+              <dd>{selected.upstream.is_ready_to_file ? "Yes" : "No"}</dd>
               <dt>Intake answers</dt>
               <dd>{selected.upstream.answers_count}</dd>
             </dl>

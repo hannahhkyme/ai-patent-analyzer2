@@ -32,14 +32,14 @@ function status(
   sections_complete: SectionKey[],
   sections_missing: SectionKey[],
   answers_count: number,
-  ready_to_file = false,
+  is_ready_to_file = false,
 ): DisclosureReview["upstream"] {
   return {
     completeness_score,
     confidence: confidenceFromCompletenessScore(completeness_score),
     sections_complete,
     sections_missing,
-    ready_to_file,
+    is_ready_to_file,
     answers_count,
   };
 }
