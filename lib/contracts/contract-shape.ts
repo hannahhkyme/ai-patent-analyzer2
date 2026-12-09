@@ -54,12 +54,15 @@ export function extractConsumedEndpoints(source: string): EndpointPin[] {
     if (!method || !path) {
       throw new Error("CONSUMED_ENDPOINTS entry missing method or path");
     }
-    return {
-      method,
-      path,
-      responseType: stringLiteral(fields.get("responseType")) ?? "",
-      fieldsUsed: stringLiteralArray(fields.get("fieldsUsed")) ?? [],
-    };
+    const responseType = stringLiteral(fields.get("responseType"));
+    const fieldsUsed = stringLiteralArray(fields.get("fieldsUsed"), "CONSUMED_ENDPOINTS.fieldsUsed");
+    if (!responseType) {
+      throw new Error("CONSUMED_ENDPOINTS responseType must be a string literal");
+    }
+    if (!fieldsUsed) {
+      throw new Error("CONSUMED_ENDPOINTS fieldsUsed must be an array of string literals");
+    }
+    return { method, path, responseType, fieldsUsed };
   });
 }
 
@@ -74,7 +77,8 @@ export function extractCatalogEndpoints(source: string): CatalogEndpoint[] {
     return {
       method,
       path,
-      responseFields: stringLiteralArray(fields.get("responseFields")) ?? [],
+      responseFields:
+        stringLiteralArray(fields.get("responseFields"), "API_ENDPOINTS.responseFields") ?? [],
     };
   });
 }
@@ -99,7 +103,9 @@ function objectFields(node: ts.Expression): Map<string, ts.Expression> {
   const fields = new Map<string, ts.Expression>();
   for (const prop of node.properties) {
     if (!ts.isPropertyAssignment(prop)) continue;
-    const key = propertyName(prop.name);
+    const key = ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name) || ts.isNumericLiteral(prop.name)
+      ? prop.name.text
+      : undefined;
     if (key) fields.set(key, unwrapExpression(prop.initializer));
   }
   return fields;
@@ -255,11 +261,11 @@ function unwrapExpression(node: ts.Expression): ts.Expression {
   return node;
 }
 
-function propertyName(name: ts.PropertyName): string | undefined {
+function propertyName(name: ts.PropertyName): string {
   if (ts.isIdentifier(name) || ts.isStringLiteral(name) || ts.isNumericLiteral(name)) {
     return name.text;
   }
-  return undefined;
+  throw new Error("unsupported computed property name in type literal");
 }
 
 function stringLiteral(node: ts.Expression | undefined): string | undefined {
@@ -271,13 +277,15 @@ function stringLiteral(node: ts.Expression | undefined): string | undefined {
   return undefined;
 }
 
-function stringLiteralArray(node: ts.Expression | undefined): string[] | undefined {
+function stringLiteralArray(node: ts.Expression | undefined, label: string): string[] | undefined {
   if (!node) return undefined;
   const inner = unwrapExpression(node);
-  if (!ts.isArrayLiteralExpression(inner)) return undefined;
+  if (!ts.isArrayLiteralExpression(inner)) {
+    throw new Error(`${label} must be an array of string literals, not ${inner.kind}`);
+  }
   return inner.elements.map((el) => {
     const value = stringLiteral(unwrapExpression(el));
-    if (value === undefined) throw new Error("expected string literal in array");
+    if (value === undefined) throw new Error(`${label} must contain only string literals`);
     return value;
   });
 }
@@ -324,7 +332,7 @@ function shapeOf(
     for (const member of node.members) {
       if (!ts.isPropertySignature(member) || !member.type) continue;
       const name = member.name ? propertyName(member.name) : undefined;
-      if (!name) continue;
+      if (!name) throw new Error("object type member is missing a name");
       properties.push({
         name,
         optional: Boolean(member.questionToken),
@@ -341,6 +349,9 @@ function shapeOf(
     }
     if (name === "Readonly" && node.typeArguments?.[0]) {
       return shapeOf(node.typeArguments[0], aliases, visiting);
+    }
+    if (node.typeArguments?.length) {
+      throw new Error(`unsupported generic type ${name}<...>`);
     }
     const alias = aliases.get(name);
     if (alias) {

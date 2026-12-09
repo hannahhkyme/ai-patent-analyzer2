@@ -104,6 +104,26 @@ describe("diffTypeShapes", () => {
     expect(errors).toContain("StatusResult.next_section: optionality local=true vs upstream=false");
     expect(errors.some((e) => e.startsWith("StatusResult.next_section: type local="))).toBe(true);
   });
+
+  it("fails extraction on computed property names instead of dropping the field", () => {
+    expect(() =>
+      extractTypeShape(
+        `const STAGE = "current_stage" as const;
+         export type StatusResult = { completeness_score: number; [STAGE]: string };`,
+        "StatusResult",
+      ),
+    ).toThrow(/unsupported computed property name/);
+  });
+
+  it("fails extraction on generic aliases instead of comparing the unbound parameter", () => {
+    expect(() =>
+      extractTypeShape(
+        `export type SimilarPatentRef<T> = { title: string; id?: T };
+         export type AnalyzeResult = { similar_patents: SimilarPatentRef<string>[] };`,
+        "AnalyzeResult",
+      ),
+    ).toThrow(/unsupported generic type/);
+  });
 });
 
 describe("diffPinnedContract endpoints", () => {
@@ -152,6 +172,25 @@ describe("diffPinnedContract endpoints", () => {
       "endpoint GET /api/invention/status/[session_id]: fieldsUsed not in upstream responseFields: next_section",
       "endpoint POST /api/invention/analyze: not present in upstream API_ENDPOINTS",
     ]);
+  });
+
+  it("fails extraction when fieldsUsed is a named identifier instead of a literal array", () => {
+    const local = `${types}
+      const STATUS_FIELDS = ["completeness_score", "next_section"];
+      export const CONSUMED_ENDPOINTS = [
+        { method: "GET", path: "/api/invention/status/[session_id]", responseType: "StatusResult",
+          fieldsUsed: STATUS_FIELDS },
+      ];
+    `;
+    const api = `
+      export const API_ENDPOINTS = [
+        { method: "GET", path: "/api/invention/status/[session_id]",
+          responseFields: ["completeness_score"] },
+      ];
+    `;
+    expect(() =>
+      diffPinnedContract({ localSource: local, upstreamTypesSource: types, upstreamApiSource: api }),
+    ).toThrow(/fieldsUsed must be an array of string literals/);
   });
 
   it("extracts CONSUMED_ENDPOINTS from the real local contract", () => {
