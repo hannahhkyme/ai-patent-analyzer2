@@ -1,5 +1,6 @@
 import {
   confidenceFromCompletenessScore,
+  sectionsRemainingFromMissing,
   type SectionKey,
   type StatusResult,
 } from "@/lib/contracts/ai-patent-analyzer";
@@ -38,6 +39,7 @@ function status(
     confidence: confidenceFromCompletenessScore(completeness_score),
     sections_complete,
     sections_missing,
+    sections_remaining: sectionsRemainingFromMissing(sections_missing),
     ready_to_file,
   };
 }

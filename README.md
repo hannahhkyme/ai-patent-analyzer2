@@ -12,7 +12,7 @@ It uses deterministic local fixture data only. There are no external services, c
 
 | Method | Path | Type | Fields used |
 | --- | --- | --- | --- |
-| GET | `/api/invention/status/[session_id]` | `StatusResult` | `completeness_score`, `sections_complete`, `sections_missing`, `ready_to_file` |
+| GET | `/api/invention/status/[session_id]` | `StatusResult` | `completeness_score`, `sections_complete`, `sections_missing`, `sections_remaining`, `ready_to_file` |
 | POST | `/api/invention/analyze` | `AnalyzeResult` | `completeness_score`, `missing_sections`, `risk_assessment`, `recommendations` |
 
 It is a hand-maintained mirror of upstream `lib/api-reference.ts` and `lib/invention/types.ts` (pinned in `UPSTREAM_CONTRACT_REF`). The fixtures in [`lib/fixtures/disclosures.ts`](lib/fixtures/disclosures.ts) are typed against it, so if the contract drifts, compare the two repos and update this file and the fixtures together.

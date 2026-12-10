@@ -5,7 +5,8 @@
  * Mirrors, by hand:
  *   - upstream lib/api-reference.ts  (API_ENDPOINTS)
  *   - upstream lib/invention/types.ts (StatusResult, AnalyzeResult, ...)
- * as of upstream commit 86203a2 (2026-09-16).
+ * as of upstream commit 14a67e250d39b16696416f9b498ecba9ee4a0451
+ * (hannahhkyme/ai-patent-analyzer#99, 2026-12-10).
  *
  * This console does not call the API yet; it renders local fixtures shaped
  * like these types. If the upstream contract changes, update this file and
@@ -13,7 +14,7 @@
  */
 
 export const UPSTREAM_REPO = "hannahhkyme/ai-patent-analyzer";
-export const UPSTREAM_CONTRACT_REF = "86203a2";
+export const UPSTREAM_CONTRACT_REF = "14a67e250d39b16696416f9b498ecba9ee4a0451";
 
 export type DisclosureConfidence = "low" | "medium" | "high";
 
@@ -23,6 +24,8 @@ export type StatusResult = {
   confidence: DisclosureConfidence;
   sections_complete: string[];
   sections_missing: string[];
+  /** Count of incomplete sections; always equal to `sections_missing.length`. */
+  sections_remaining: number;
   ready_to_file: boolean;
 };
 
@@ -57,7 +60,13 @@ export const CONSUMED_ENDPOINTS: readonly ConsumedEndpoint[] = [
     method: "GET",
     path: "/api/invention/status/[session_id]",
     responseType: "StatusResult",
-    fieldsUsed: ["completeness_score", "sections_complete", "sections_missing", "ready_to_file"],
+    fieldsUsed: [
+      "completeness_score",
+      "sections_complete",
+      "sections_missing",
+      "sections_remaining",
+      "ready_to_file",
+    ],
   },
   {
     method: "POST",
@@ -89,4 +98,12 @@ export function confidenceFromCompletenessScore(score: number): DisclosureConfid
   if (score >= 0.85) return "high";
   if (score >= 0.5) return "medium";
   return "low";
+}
+
+/**
+ * Upstream rule (GET /api/invention/status/[session_id]):
+ * `sections_remaining` equals the length of `sections_missing`.
+ */
+export function sectionsRemainingFromMissing(sections_missing: readonly unknown[]): number {
+  return sections_missing.length;
 }
